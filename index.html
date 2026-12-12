@@ -94,7 +94,10 @@
     .demo-header p { margin-top:9px; color:var(--muted); max-width:580px; }
     .demo-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; margin-top:23px; }
     .demo-card { padding:9px; border-radius:24px; -webkit-backdrop-filter:none; backdrop-filter:none; }
-    .demo-card video { display:block; pointer-events:none; width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; background:#06070c; border:1px solid var(--line); border-radius:16px; }
+    .demo-screen { position:relative; overflow:hidden; isolation:isolate; aspect-ratio:16/9; background:#06070c; border:1px solid var(--line); border-radius:16px; }
+    .demo-screen video,.demo-preview { display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+    .demo-preview { position:absolute; inset:0; z-index:1; background:#06070c; visibility:hidden; }
+    .demo-enhanced .demo-screen:not(.is-playing) .demo-preview { visibility:visible; }
     .demo-card figcaption { display:flex; align-items:center; gap:10px; padding:13px 9px 8px; }
     .demo-card figcaption .icon { color:var(--blue); }
     .demo-card h3 { font-size:17px; font-weight:650; line-height:1.3; }
@@ -249,17 +252,23 @@
       </div>
       <div class="demo-grid">
         <figure class="demo-card glass">
-          <video width="1280" height="720" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback aria-labelledby="delta-title" poster="delta-force-mobile.jpg">
-            <source src="delta-force-mobile.mp4" type="video/mp4">
-            <a href="delta-force-mobile.mp4">Mở video Delta Force Mobile</a>
-          </video>
+          <div class="demo-screen">
+            <video width="1280" height="720" autoplay muted loop playsinline webkit-playsinline preload="metadata" disablepictureinpicture disableremoteplayback aria-labelledby="delta-title" poster="delta-force-mobile.jpg">
+              <source src="delta-force-mobile.mp4" type="video/mp4">
+              <a href="delta-force-mobile.mp4">Mở video Delta Force Mobile</a>
+            </video>
+            <img class="demo-preview" src="delta-force-mobile.jpg" data-preview="delta-force-mobile-preview.webp" width="480" height="270" alt="" decoding="async">
+          </div>
           <figcaption><svg class="icon" aria-hidden="true"><use href="#play"/></svg><h3 id="delta-title">Delta Force Mobile</h3></figcaption>
         </figure>
         <figure class="demo-card glass">
-          <video width="1280" height="720" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback aria-labelledby="tft-title" poster="dau-truong-chan-ly.jpg">
-            <source src="dau-truong-chan-ly.mp4" type="video/mp4">
-            <a href="dau-truong-chan-ly.mp4">Mở video Đấu Trường Chân Lý</a>
-          </video>
+          <div class="demo-screen">
+            <video width="1280" height="720" autoplay muted loop playsinline webkit-playsinline preload="metadata" disablepictureinpicture disableremoteplayback aria-labelledby="tft-title" poster="dau-truong-chan-ly.jpg">
+              <source src="dau-truong-chan-ly.mp4" type="video/mp4">
+              <a href="dau-truong-chan-ly.mp4">Mở video Đấu Trường Chân Lý</a>
+            </video>
+            <img class="demo-preview" src="dau-truong-chan-ly.jpg" data-preview="dau-truong-chan-ly-preview.webp" width="480" height="270" alt="" decoding="async">
+          </div>
           <figcaption><svg class="icon" aria-hidden="true"><use href="#play"/></svg><h3 id="tft-title">Đấu Trường Chân Lý</h3></figcaption>
         </figure>
       </div>
@@ -297,8 +306,82 @@
   </footer>
   <script>
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const demoFrames = [...document.querySelectorAll('.demo-screen')];
+    const visibleDemos = new Set();
+    const resumeDemos = new Map();
+
+    for (const frame of demoFrames) {
+      const video = frame.querySelector('video');
+      const preview = frame.querySelector('.demo-preview');
+      const poster = preview.getAttribute('src');
+      let waiting = 0;
+      let previewFailed = false;
+
+      function showPreview() {
+        if (!previewFailed && visibleDemos.has(frame) && !document.hidden && preview.getAttribute('src') !== preview.dataset.preview) {
+          preview.setAttribute('src', preview.dataset.preview);
+        }
+      }
+
+      function showVideo() {
+        clearTimeout(waiting);
+        frame.classList.add('is-playing');
+        if (preview.getAttribute('src') !== poster) preview.setAttribute('src', poster);
+      }
+
+      function startVideo() {
+        if (!video.paused && video.readyState >= 3) {
+          showVideo();
+          return;
+        }
+        video.muted = true;
+        clearTimeout(waiting);
+        waiting = setTimeout(() => {
+          if (!frame.classList.contains('is-playing')) showPreview();
+        }, 1500);
+        video.play().catch(() => {
+          if (video.paused) showPreview();
+        });
+      }
+
+      preview.addEventListener('error', () => {
+        if (preview.getAttribute('src') !== preview.dataset.preview) return;
+        previewFailed = true;
+        preview.setAttribute('src', poster);
+      });
+      video.addEventListener('playing', showVideo);
+      video.addEventListener('pause', () => {
+        frame.classList.remove('is-playing');
+        showPreview();
+      });
+      resumeDemos.set(frame, startVideo);
+    }
+    document.documentElement.classList.add('demo-enhanced');
+
+    document.addEventListener('click', event => {
+      if (event.isTrusted && event.target instanceof Element && event.target.closest('#demo, a[href="#demo"]')) {
+        for (const start of resumeDemos.values()) start();
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        for (const frame of visibleDemos) resumeDemos.get(frame)();
+      }
+    });
 
     if ('IntersectionObserver' in window) {
+      const demoObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            visibleDemos.add(entry.target);
+            resumeDemos.get(entry.target)();
+          } else {
+            visibleDemos.delete(entry.target);
+          }
+        }
+      }, { threshold: 0.15 });
+      demoFrames.forEach(frame => demoObserver.observe(frame));
+
       const visual = document.querySelector('.visual');
       const visualObserver = new IntersectionObserver(([entry]) => {
         visual.classList.toggle('motion-paused', !entry.isIntersecting);
@@ -333,6 +416,11 @@
         }
       }, { rootMargin: '-18% 0px -25% 0px' });
       links.forEach(link => sectionObserver.observe(document.querySelector(link.hash)));
+    } else {
+      for (const frame of demoFrames) {
+        visibleDemos.add(frame);
+        resumeDemos.get(frame)();
+      }
     }
 
     const stage = document.querySelector('.portrait-stage');
