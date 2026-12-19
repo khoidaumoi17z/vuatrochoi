@@ -124,13 +124,10 @@
     .demo-card figcaption .icon { color:var(--blue); }
     .demo-card h3 { font-size:17px; font-weight:650; line-height:1.3; }
     .update-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; margin-top:24px; }
-    .update-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:22px; border-radius:24px; }
+    .update-card { padding:22px; border-radius:24px; min-width:0; }
     .update-card h3 { font-size:19px; font-weight:700; letter-spacing:-.025em; }
-    .update-card > div { min-width:0; flex:1; }
     .update-card p { margin-top:5px; color:var(--muted); font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
     .update-card p.is-message { color:var(--text); font-size:15px; font-weight:550; margin-top:10px; }
-    .update-card a[hidden] { display:none; }
-    .update-card a { flex:none; }
     .cards { margin-top:27px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
     .card { padding:25px; border-radius:24px; min-height:217px; transition:transform .25s,border-color .25s,background .25s; }
     .card:hover { transform:translateY(-4px); border-color:#a6bcff58; }
@@ -329,12 +326,12 @@
       <h2 id="update-title">UPDATE</h2>
       <div class="update-grid">
         <article class="update-card glass" data-listing="delta_force">
-          <div><h3>Delta Force Mobile</h3><p data-listing-status>Chưa có cập nhật</p></div>
-          <a class="button button-light" data-listing-link target="_blank" rel="noopener noreferrer" hidden>Xem trên App Store <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+          <h3>Delta Force Mobile</h3>
+          <p data-listing-status>Chưa có cập nhật</p>
         </article>
         <article class="update-card glass" data-listing="tft">
-          <div><h3>Đấu Trường Chân Lý</h3><p data-listing-status>Chưa có cập nhật</p></div>
-          <a class="button button-light" data-listing-link target="_blank" rel="noopener noreferrer" hidden>Xem trên App Store <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+          <h3>Đấu Trường Chân Lý</h3>
+          <p data-listing-status>Chưa có cập nhật</p>
         </article>
       </div>
     </section>
@@ -385,31 +382,18 @@
         if (!response.ok) throw new Error('Unable to load updates');
         const listings = await response.json();
         for (const card of updateCards) {
-          const link = card.querySelector('[data-listing-link]');
           const status = card.querySelector('[data-listing-status]');
-          const url = listings[card.dataset.listing];
-          status.classList.remove('is-message');
-          if (typeof url === 'string' && officialListing.test(url)) {
-            link.href = url;
-            link.hidden = false;
-            status.hidden = true;
-          } else {
-            link.removeAttribute('href');
-            link.hidden = true;
-            status.hidden = false;
-            const message = url?.message;
-            if (typeof message === 'string' && message.trim() && message.length <= 500 && !linkLike.test(message)) {
-              status.textContent = message;
-              status.classList.add('is-message');
-            } else {
-              status.textContent = 'Chưa có cập nhật';
-            }
-          }
+          const value = listings[card.dataset.listing];
+          const message = typeof value === 'string' ? value : value?.message;
+          const valid = typeof message === 'string' && Boolean(message.trim()) &&
+            message.length <= 500 && (officialListing.test(message) || !linkLike.test(message));
+          status.textContent = valid ? message : 'Chưa có cập nhật';
+          status.classList.toggle('is-message', valid);
         }
       } catch {
         for (const card of updateCards) {
           const status = card.querySelector('[data-listing-status]');
-          if (!status.hidden) status.textContent = 'Tạm thời chưa tải được thông tin cập nhật';
+          if (!status.classList.contains('is-message')) status.textContent = 'Tạm thời chưa tải được thông tin cập nhật';
         }
       }
     }
