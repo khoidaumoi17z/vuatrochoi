@@ -24,6 +24,22 @@
     .wrap { width:min(1184px,calc(100% - 96px)); margin-inline:auto; }
     .skip { position:fixed; z-index:20; inset:12px auto auto 12px; background:white; color:black; padding:9px 16px; border-radius:12px; transform:translateY(-150%); }
     .skip:focus { transform:none; }
+    .boot-intro { display:none; }
+    .intro-active .boot-intro { position:fixed; inset:0; z-index:100; display:grid; align-items:center; justify-items:center; padding:22px; overflow:hidden; background:#03060b; color:#a0ceff; pointer-events:none; animation:boot-exit 2.85s both; }
+    .boot-intro::before { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 43%,#0f347640,transparent 60%),repeating-linear-gradient(0deg,#78b3ff08 0 1px,transparent 1px 5px); }
+    .boot-console { position:relative; width:min(100%,680px); border-top:1px solid #75b5ff57; padding-top:24px; animation:boot-console-in .48s ease-out both; }
+    .boot-brand { margin-bottom:32px; color:#d9edff; font:800 clamp(42px,10vw,96px)/.9 var(--sans); letter-spacing:-.075em; text-shadow:0 0 27px #478ffd6e; }
+    .boot-line { position:relative; width:0; max-width:100%; margin-top:10px; overflow:hidden; white-space:nowrap; color:#699ad4; font:500 clamp(10px,2.75vw,16px)/1.65 var(--mono); animation:boot-type var(--duration) steps(var(--count),end) var(--delay) both; }
+    .boot-line::after { content:""; display:inline-block; width:.55ch; height:1em; margin-left:.2ch; vertical-align:-.16em; background:#a8d8ff; }
+    .boot-line.command { --count:23; --duration:.42s; --delay:.15s; }
+    .boot-line.address { --count:43; --duration:.83s; --delay:.64s; color:#e0f0ff; }
+    .boot-line.ready { --count:20; --duration:.39s; --delay:1.56s; color:#8fc9ff; }
+    .boot-progress { position:relative; height:1px; margin-top:26px; overflow:hidden; background:#78b3ff24; }
+    .boot-progress::after { content:""; position:absolute; inset:0; transform-origin:left; background:linear-gradient(90deg,#234b82,#b7e0ff); box-shadow:0 0 12px #7ab5ff; animation:boot-progress 2.06s .13s linear both; }
+    @keyframes boot-console-in { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+    @keyframes boot-type { to { width:calc((var(--count) + 1) * 1ch); } }
+    @keyframes boot-progress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+    @keyframes boot-exit { 0%,76% { opacity:1; visibility:visible; } 100% { opacity:0; visibility:hidden; } }
     .icon { width:19px; height:19px; flex:none; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
     .glass { background:linear-gradient(145deg,rgba(110,130,207,.13),rgba(255,255,255,.025) 68%),rgba(12,14,24,.68); border:1px solid var(--line); box-shadow:inset 0 1px rgba(255,255,255,.10),0 12px 38px #0004; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); }
     .site-header { position:sticky; top:0; z-index:10; padding-top:22px; pointer-events:none; }
@@ -182,12 +198,27 @@
     }
     @media(prefers-reduced-motion:reduce) {
       *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+      .intro-active .boot-intro { display:none; }
       .reveal-ready .reveal { opacity:1; transform:none; }
       .identity { transform:none; }
     }
   </style>
+  <script>
+    if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('intro-active');
+    }
+  </script>
 </head>
 <body>
+  <div class="boot-intro" aria-hidden="true">
+    <div class="boot-console">
+      <div class="boot-brand">VNBAPEX</div>
+      <div class="boot-line command">vnbapex@ios:~$ boot web</div>
+      <div class="boot-line address">https://khoidaumoi17z.github.io/vuatrochoi/</div>
+      <div class="boot-line ready">&gt; PORTFOLIO // READY</div>
+      <div class="boot-progress"></div>
+    </div>
+  </div>
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="code" viewBox="0 0 24 24"><path d="m9 6-6 6 6 6m6-12 6 6-6 6m-2-15-2 18"/></symbol>
     <symbol id="data" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15v2m4-5v5m4-8v8m4-12v12"/></symbol>
@@ -316,6 +347,14 @@
   </footer>
   <script>
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const intro = document.querySelector('.boot-intro');
+    if (document.documentElement.classList.contains('intro-active')) {
+      const finishIntro = () => document.documentElement.classList.remove('intro-active');
+      intro.addEventListener('animationend', event => {
+        if (event.animationName === 'boot-exit') finishIntro();
+      });
+      setTimeout(finishIntro, 3100);
+    }
     const demoFrames = [...document.querySelectorAll('.demo-screen')];
     const visibleDemos = new Set();
     const resumeDemos = new Map();
