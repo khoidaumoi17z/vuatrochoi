@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       delta_force:
-        description: Delta Force Mobile - App Store URL (blank keeps current, CLEAR removes)
+        description: Delta Force Mobile - message or App Store URL (blank keeps, CLEAR removes)
         required: false
         type: string
         default: ''
       tft:
-        description: Teamfight Tactics - App Store URL (blank keeps current, CLEAR removes)
+        description: Teamfight Tactics - message or App Store URL (blank keeps, CLEAR removes)
         required: false
         type: string
         default: ''
@@ -30,7 +30,7 @@ jobs:
         with:
           ref: main
 
-      - name: Validate and save official App Store listings
+      - name: Save UPDATE messages or official listings
         env:
           DELTA_FORCE: ${{ inputs.delta_force }}
           TFT: ${{ inputs.tft }}
@@ -51,11 +51,27 @@ jobs:
             return 'https://apps.apple.com/' + market + 'app/' + match[2];
           }
 
+          const linkLike = /\b(?:https?|ftp|itms-services|file|data|javascript|magnet):|\bwww\.|(?:[a-z0-9-]+\.)+[a-z]{2,}(?=[/:?#\s.,;!?)\]]|$)/i;
+
+          function message(value) {
+            if (typeof value !== 'string' || !value.trim() || value.length > 500 || linkLike.test(value)) {
+              throw new Error('Enter plain text up to 500 characters or an official App Store URL.');
+            }
+            return { message: value };
+          }
+
           function updateLink(previous, input) {
             const value = input.trim();
             if (value === 'CLEAR') return null;
-            if (value) return officialListing(value);
-            return previous === null ? null : officialListing(previous);
+            if (value) {
+              return /^https:\/\/apps\.apple\.com\//i.test(value)
+                ? officialListing(value)
+                : message(value);
+            }
+            if (previous === null) return null;
+            return typeof previous === 'string'
+              ? officialListing(previous)
+              : message(previous.message);
           }
 
           const next = {
@@ -74,5 +90,5 @@ jobs:
             echo "No listing changes."
             exit 0
           fi
-          git commit -m "Update official App Store listings"
+          git commit -m "Update portfolio messages and listings"
           git push origin HEAD:main
