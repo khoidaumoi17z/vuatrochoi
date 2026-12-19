@@ -1,4 +1,8 @@
 {
-  "delta_force": null,
-  "tft": null
+  "delta_force": {
+    "message": "mẹ mày béo"
+  },
+  "tft": {
+    "message": "mẹo mày bé"
+  }
 }
