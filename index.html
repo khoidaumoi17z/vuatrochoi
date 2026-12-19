@@ -123,6 +123,12 @@
     .demo-card figcaption { display:flex; align-items:center; gap:10px; padding:13px 9px 8px; }
     .demo-card figcaption .icon { color:var(--blue); }
     .demo-card h3 { font-size:17px; font-weight:650; line-height:1.3; }
+    .update-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; margin-top:24px; }
+    .update-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:22px; border-radius:24px; }
+    .update-card h3 { font-size:19px; font-weight:700; letter-spacing:-.025em; }
+    .update-card p { margin-top:5px; color:var(--muted); font-size:13px; }
+    .update-card a[hidden] { display:none; }
+    .update-card a { flex:none; }
     .cards { margin-top:27px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
     .card { padding:25px; border-radius:24px; min-height:217px; transition:transform .25s,border-color .25s,background .25s; }
     .card:hover { transform:translateY(-4px); border-color:#a6bcff58; }
@@ -184,6 +190,7 @@
       .section { padding-top:66px; }
       .demo { padding-top:17px; }
       .demo-grid { grid-template-columns:1fr; gap:12px; margin-top:16px; }
+      .update-grid { grid-template-columns:1fr; gap:12px; margin-top:17px; }
       .cards { grid-template-columns:1fr; gap:10px; margin-top:20px; }
       .card { min-height:0; }
       .card-icon { float:left; margin:0 14px 0 0; width:41px; height:41px; }
@@ -239,6 +246,7 @@
       <div class="nav-links">
         <a href="#tong-quan" aria-current="location">Tổng quan</a>
         <a href="#demo">Demo</a>
+        <a href="#update">UPDATE</a>
         <a href="#chuyen-mon">Chuyên môn</a>
         <a href="#lien-he">Liên hệ</a>
       </div>
@@ -260,6 +268,7 @@
           <div class="actions">
             <a class="button button-light" href="https://t.me/VNBYPASS_Official" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#telegram"/></svg> Kênh chính thức <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
             <a class="button button-dark" href="#demo">Xem demo <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+            <a class="button button-dark" href="#update">UPDATE <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
           </div>
         </div>
         <div class="visual">
@@ -314,6 +323,19 @@
         </figure>
       </div>
     </section>
+    <section class="section wrap" id="update" aria-labelledby="update-title">
+      <h2 id="update-title">UPDATE</h2>
+      <div class="update-grid">
+        <article class="update-card glass" data-listing="delta_force">
+          <div><h3>Delta Force Mobile</h3><p data-listing-status>Chưa có liên kết App Store</p></div>
+          <a class="button button-light" data-listing-link target="_blank" rel="noopener noreferrer" hidden>Xem trên App Store <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        </article>
+        <article class="update-card glass" data-listing="tft">
+          <div><h3>Đấu Trường Chân Lý</h3><p data-listing-status>Chưa có liên kết App Store</p></div>
+          <a class="button button-light" data-listing-link target="_blank" rel="noopener noreferrer" hidden>Xem trên App Store <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        </article>
+      </div>
+    </section>
     <section class="section wrap" id="chuyen-mon" aria-labelledby="expertise-title">
       <h2 id="expertise-title">Chuyên môn</h2>
       <div class="cards">
@@ -347,6 +369,41 @@
   </footer>
   <script>
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const updateCards = [...document.querySelectorAll('[data-listing]')];
+    const officialListing = /^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/id[0-9]+$/;
+
+    async function loadOfficialListings() {
+      if (location.protocol === 'file:') return;
+      const dataURL = location.hostname === 'khoidaumoi17z.github.io'
+        ? 'https://raw.githubusercontent.com/khoidaumoi17z/vuatrochoi/main/official-links.json'
+        : 'official-links.json';
+      try {
+        const response = await fetch(dataURL + '?v=' + Date.now(), { cache: 'no-store' });
+        if (!response.ok) throw new Error('Unable to load updates');
+        const listings = await response.json();
+        for (const card of updateCards) {
+          const link = card.querySelector('[data-listing-link]');
+          const status = card.querySelector('[data-listing-status]');
+          const url = listings[card.dataset.listing];
+          if (typeof url === 'string' && officialListing.test(url)) {
+            link.href = url;
+            link.hidden = false;
+            status.hidden = true;
+          } else {
+            link.removeAttribute('href');
+            link.hidden = true;
+            status.hidden = false;
+            status.textContent = 'Chưa có liên kết App Store';
+          }
+        }
+      } catch {
+        for (const card of updateCards) {
+          const status = card.querySelector('[data-listing-status]');
+          if (!status.hidden) status.textContent = 'Tạm thời chưa tải được thông tin cập nhật';
+        }
+      }
+    }
+    loadOfficialListings();
     const intro = document.querySelector('.boot-intro');
     if (document.documentElement.classList.contains('intro-active')) {
       const finishIntro = () => document.documentElement.classList.remove('intro-active');
