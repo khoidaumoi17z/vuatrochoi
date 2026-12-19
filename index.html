@@ -126,7 +126,9 @@
     .update-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; margin-top:24px; }
     .update-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:22px; border-radius:24px; }
     .update-card h3 { font-size:19px; font-weight:700; letter-spacing:-.025em; }
-    .update-card p { margin-top:5px; color:var(--muted); font-size:13px; }
+    .update-card > div { min-width:0; flex:1; }
+    .update-card p { margin-top:5px; color:var(--muted); font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .update-card p.is-message { color:var(--text); font-size:15px; font-weight:550; margin-top:10px; }
     .update-card a[hidden] { display:none; }
     .update-card a { flex:none; }
     .cards { margin-top:27px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
@@ -327,11 +329,11 @@
       <h2 id="update-title">UPDATE</h2>
       <div class="update-grid">
         <article class="update-card glass" data-listing="delta_force">
-          <div><h3>Delta Force Mobile</h3><p data-listing-status>Chưa có liên kết App Store</p></div>
+          <div><h3>Delta Force Mobile</h3><p data-listing-status>Chưa có cập nhật</p></div>
           <a class="button button-light" data-listing-link target="_blank" rel="noopener noreferrer" hidden>Xem trên App Store <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
         </article>
         <article class="update-card glass" data-listing="tft">
-          <div><h3>Đấu Trường Chân Lý</h3><p data-listing-status>Chưa có liên kết App Store</p></div>
+          <div><h3>Đấu Trường Chân Lý</h3><p data-listing-status>Chưa có cập nhật</p></div>
           <a class="button button-light" data-listing-link target="_blank" rel="noopener noreferrer" hidden>Xem trên App Store <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
         </article>
       </div>
@@ -371,6 +373,7 @@
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const updateCards = [...document.querySelectorAll('[data-listing]')];
     const officialListing = /^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/id[0-9]+$/;
+    const linkLike = /\b(?:https?|ftp|itms-services|file|data|javascript|magnet):|\bwww\.|(?:[a-z0-9-]+\.)+[a-z]{2,}(?=[/:?#\s.,;!?)\]]|$)/i;
 
     async function loadOfficialListings() {
       if (location.protocol === 'file:') return;
@@ -385,6 +388,7 @@
           const link = card.querySelector('[data-listing-link]');
           const status = card.querySelector('[data-listing-status]');
           const url = listings[card.dataset.listing];
+          status.classList.remove('is-message');
           if (typeof url === 'string' && officialListing.test(url)) {
             link.href = url;
             link.hidden = false;
@@ -393,7 +397,13 @@
             link.removeAttribute('href');
             link.hidden = true;
             status.hidden = false;
-            status.textContent = 'Chưa có liên kết App Store';
+            const message = url?.message;
+            if (typeof message === 'string' && message.trim() && message.length <= 500 && !linkLike.test(message)) {
+              status.textContent = message;
+              status.classList.add('is-message');
+            } else {
+              status.textContent = 'Chưa có cập nhật';
+            }
           }
         }
       } catch {
