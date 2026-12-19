@@ -1,0 +1,78 @@
+name: UPDATE
+
+on:
+  workflow_dispatch:
+    inputs:
+      delta_force:
+        description: Delta Force Mobile - App Store URL (blank keeps current, CLEAR removes)
+        required: false
+        type: string
+        default: ''
+      tft:
+        description: Teamfight Tactics - App Store URL (blank keeps current, CLEAR removes)
+        required: false
+        type: string
+        default: ''
+
+concurrency:
+  group: update-official-listings
+  cancel-in-progress: false
+
+jobs:
+  update-listings:
+    if: github.actor == 'khoidaumoi17z' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Read current listings
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate and save official App Store listings
+        env:
+          DELTA_FORCE: ${{ inputs.delta_force }}
+          TFT: ${{ inputs.tft }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = 'official-links.json';
+          const current = JSON.parse(fs.readFileSync(path, 'utf8'));
+
+          function officialListing(value) {
+            const url = new URL(value);
+            const match = url.pathname.match(/^\/(?:([a-z]{2})\/)?app\/(?:[a-zA-Z0-9._%~-]+\/)?(id[0-9]+)\/?$/);
+            if (url.protocol !== 'https:' || url.hostname !== 'apps.apple.com' ||
+                url.port || url.username || url.password || !match) {
+              throw new Error('Use an official HTTPS App Store app listing.');
+            }
+            const market = match[1] ? match[1] + '/' : '';
+            return 'https://apps.apple.com/' + market + 'app/' + match[2];
+          }
+
+          function updateLink(previous, input) {
+            const value = input.trim();
+            if (value === 'CLEAR') return null;
+            if (value) return officialListing(value);
+            return previous === null ? null : officialListing(previous);
+          }
+
+          const next = {
+            delta_force: updateLink(current.delta_force, process.env.DELTA_FORCE),
+            tft: updateLink(current.tft, process.env.TFT)
+          };
+          fs.writeFileSync(path, JSON.stringify(next, null, 2) + '\n');
+          NODE
+
+      - name: Publish updated listings
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- official-links.json
+          if git diff --cached --quiet; then
+            echo "No listing changes."
+            exit 0
+          fi
+          git commit -m "Update official App Store listings"
+          git push origin HEAD:main
