@@ -391,7 +391,7 @@
       musicAvailable = false;
       awaitingMusicGesture = false;
       music.hidden = musicToggle.hidden = true;
-      setMusicState('Chưa có nhạc khả dụng', false);
+      setMusicState('Chưa có nhạc', false);
     });
     musicToggle.addEventListener('click', () => {
       if (music.paused) playMusic();
@@ -411,26 +411,21 @@
       if (!document.hidden && awaitingMusicGesture) playMusic();
     });
 
-    async function loadMusic() {
+    function loadMusic() {
       if (location.protocol === 'file:') return;
-      try {
-        const url = new URL('music.mp3', location.href);
-        const response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
-        if (!response.ok || !/^(audio\/|application\/octet-stream)/i.test(response.headers.get('content-type') || '')) return;
-        url.searchParams.set('v', response.headers.get('etag') || String(Date.now()));
-        musicAvailable = true;
-        awaitingMusicGesture = true;
-        music.src = url.href;
-        music.hidden = musicToggle.hidden = false;
-        setMusicState('Đang tải nhạc…', false);
-        playMusic();
-      } catch {
-        setMusicState('Chưa có nhạc khả dụng', false);
-      }
+      const url = new URL('music.mp3', location.href);
+      url.searchParams.set('v', String(Date.now()));
+      musicAvailable = true;
+      awaitingMusicGesture = true;
+      music.hidden = musicToggle.hidden = false;
+      setMusicState('Đang tải nhạc…', false);
+      music.src = url.href;
+      playMusic();
     }
     loadMusic();
     const updateCards = [...document.querySelectorAll('[data-listing]')];
     const officialListing = /^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/id[0-9]+$/;
+    const officialTelegram = /^https:\/\/t\.me\/VNBYPASS_Official\/?$/i;
     const linkLike = /\b(?:https?|ftp|itms-services|file|data|javascript|magnet):|\bwww\.|(?:[a-z0-9-]+\.)+[a-z]{2,}(?=[/:?#\s.,;!?)\]]|$)/i;
 
     async function loadOfficialListings() {
@@ -447,7 +442,7 @@
           const value = listings[card.dataset.listing];
           const message = typeof value === 'string' ? value : value?.message;
           const valid = typeof message === 'string' && Boolean(message.trim()) &&
-            message.length <= 500 && (officialListing.test(message) || !linkLike.test(message));
+            (officialListing.test(message) || officialTelegram.test(message) || !linkLike.test(message));
           status.textContent = valid ? message : 'Chưa có cập nhật';
           status.classList.toggle('is-message', valid);
         }
