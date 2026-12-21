@@ -412,7 +412,6 @@
         url.searchParams.set('v', response.headers.get('etag') || String(Date.now()));
         musicAvailable = true;
         awaitingMusicGesture = true;
-        music.volume = 0.25;
         music.src = url.href;
         music.hidden = musicToggle.hidden = false;
         playMusic();
