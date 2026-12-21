@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       delta_force:
-        description: Delta Force Mobile - message or App Store URL (blank keeps, CLEAR removes)
+        description: Delta Force Mobile - update text (blank keeps, CLEAR removes)
         required: false
         type: string
         default: ''
       tft:
-        description: Teamfight Tactics - message or App Store URL (blank keeps, CLEAR removes)
+        description: Teamfight Tactics - update text (blank keeps, CLEAR removes)
         required: false
         type: string
         default: ''
@@ -30,7 +30,7 @@ jobs:
         with:
           ref: main
 
-      - name: Save UPDATE messages or official listings
+      - name: Save UPDATE text
         env:
           DELTA_FORCE: ${{ inputs.delta_force }}
           TFT: ${{ inputs.tft }}
@@ -54,34 +54,32 @@ jobs:
           const linkLike = /\b(?:https?|ftp|itms-services|file|data|javascript|magnet):|\bwww\.|(?:[a-z0-9-]+\.)+[a-z]{2,}(?=[/:?#\s.,;!?)\]]|$)/i;
 
           function message(value) {
-            if (typeof value !== 'string' || !value.trim() || value.length > 500 || linkLike.test(value)) {
-              throw new Error('Enter plain text up to 500 characters or an official App Store URL.');
+            if (typeof value !== 'string' || !value.trim() || value.length > 500) {
+              throw new Error('Enter update text up to 500 characters.');
             }
+            if (/^https:\/\/apps\.apple\.com\//i.test(value)) {
+              return { message: officialListing(value) };
+            }
+            if (linkLike.test(value)) throw new Error('Enter update text or an official App Store address.');
             return { message: value };
           }
 
-          function updateLink(previous, input) {
+          function updateText(previous, input) {
             const value = input.trim();
             if (value === 'CLEAR') return null;
-            if (value) {
-              return /^https:\/\/apps\.apple\.com\//i.test(value)
-                ? officialListing(value)
-                : message(value);
-            }
+            if (value) return message(value);
             if (previous === null) return null;
-            return typeof previous === 'string'
-              ? officialListing(previous)
-              : message(previous.message);
+            return message(typeof previous === 'string' ? previous : previous.message);
           }
 
           const next = {
-            delta_force: updateLink(current.delta_force, process.env.DELTA_FORCE),
-            tft: updateLink(current.tft, process.env.TFT)
+            delta_force: updateText(current.delta_force, process.env.DELTA_FORCE),
+            tft: updateText(current.tft, process.env.TFT)
           };
           fs.writeFileSync(path, JSON.stringify(next, null, 2) + '\n');
           NODE
 
-      - name: Publish updated listings
+      - name: Publish update text
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -90,5 +88,5 @@ jobs:
             echo "No listing changes."
             exit 0
           fi
-          git commit -m "Update portfolio messages and listings"
+          git commit -m "Update portfolio text"
           git push origin HEAD:main
