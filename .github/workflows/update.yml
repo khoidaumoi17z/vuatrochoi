@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       delta_force:
-        description: Delta Force Mobile - update text (blank keeps, CLEAR removes)
+        description: Delta Force Mobile - text, App Store or official Telegram (blank keeps, CLEAR removes)
         required: false
         type: string
         default: ''
       tft:
-        description: Teamfight Tactics - update text (blank keeps, CLEAR removes)
+        description: Teamfight Tactics - text, App Store or official Telegram (blank keeps, CLEAR removes)
         required: false
         type: string
         default: ''
@@ -52,15 +52,17 @@ jobs:
           }
 
           const linkLike = /\b(?:https?|ftp|itms-services|file|data|javascript|magnet):|\bwww\.|(?:[a-z0-9-]+\.)+[a-z]{2,}(?=[/:?#\s.,;!?)\]]|$)/i;
+          const officialTelegram = /^https:\/\/t\.me\/VNBYPASS_Official\/?$/i;
 
           function message(value) {
-            if (typeof value !== 'string' || !value.trim() || value.length > 500) {
-              throw new Error('Enter update text up to 500 characters.');
+            if (typeof value !== 'string' || !value.trim()) {
+              throw new Error('Enter update text.');
             }
             if (/^https:\/\/apps\.apple\.com\//i.test(value)) {
               return { message: officialListing(value) };
             }
-            if (linkLike.test(value)) throw new Error('Enter update text or an official App Store address.');
+            if (officialTelegram.test(value)) return { message: 'https://t.me/VNBYPASS_Official' };
+            if (linkLike.test(value)) throw new Error('Enter update text, an official App Store address or the official Telegram channel.');
             return { message: value };
           }
 
