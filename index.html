@@ -343,7 +343,7 @@
       <article class="music-panel glass reveal">
         <div class="music-art" aria-hidden="true">♫</div>
         <div><h3>VNBAPEX Radio</h3><p id="music-status" role="status">Chưa có nhạc</p></div>
-        <audio id="background-music" controls loop preload="none" aria-label="Nhạc nền" hidden></audio>
+        <audio id="background-music" controls autoplay loop preload="auto" aria-label="Nhạc nền" hidden></audio>
       </article>
     </section>
     <section class="contact glass wrap reveal" id="lien-he" aria-labelledby="contact-title">
@@ -374,8 +374,9 @@
     }
 
     function playMusic() {
+      if (!musicAvailable || !music.paused) return;
       music.play().catch(() => {
-        if (musicAvailable && music.paused) setMusicState('Chạm để bật nhạc', false);
+        if (musicAvailable && music.paused && awaitingMusicGesture) setMusicState('Nhạc sẽ phát khi bạn chạm vào trang', false);
       });
     }
 
@@ -384,7 +385,7 @@
       setMusicState('Đang phát · Lặp lại', true);
     });
     music.addEventListener('pause', () => {
-      if (musicAvailable) setMusicState(awaitingMusicGesture ? 'Chạm để bật nhạc' : 'Đã tạm dừng', false);
+      if (musicAvailable) setMusicState(awaitingMusicGesture ? 'Nhạc sẽ phát khi bạn chạm vào trang' : 'Đã tạm dừng', false);
     });
     music.addEventListener('error', () => {
       musicAvailable = false;
@@ -399,9 +400,16 @@
         music.pause();
       }
     });
-    document.addEventListener('click', event => {
-      if (event.isTrusted && awaitingMusicGesture && !musicToggle.contains(event.target) && !music.contains(event.target)) playMusic();
-    }, { capture: true });
+    function startMusicOnInteraction(event) {
+      if (!event.isTrusted || !awaitingMusicGesture || musicToggle.contains(event.target) || music.contains(event.target)) return;
+      playMusic();
+    }
+    for (const eventType of ['mousedown', 'pointerup', 'touchend', 'click', 'keydown']) {
+      document.addEventListener(eventType, startMusicOnInteraction, { capture: true, passive: true });
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && awaitingMusicGesture) playMusic();
+    });
 
     async function loadMusic() {
       if (location.protocol === 'file:') return;
@@ -414,6 +422,7 @@
         awaitingMusicGesture = true;
         music.src = url.href;
         music.hidden = musicToggle.hidden = false;
+        setMusicState('Đang tải nhạc…', false);
         playMusic();
       } catch {
         setMusicState('Chưa có nhạc khả dụng', false);
