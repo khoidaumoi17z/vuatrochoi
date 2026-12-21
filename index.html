@@ -128,14 +128,20 @@
     .update-card h3 { font-size:19px; font-weight:700; letter-spacing:-.025em; }
     .update-card p { margin-top:5px; color:var(--muted); font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
     .update-card p.is-message { color:var(--text); font-size:15px; font-weight:550; margin-top:10px; }
-    .cards { margin-top:27px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
-    .card { padding:25px; border-radius:24px; min-height:217px; transition:transform .25s,border-color .25s,background .25s; }
-    .card:hover { transform:translateY(-4px); border-color:#a6bcff58; }
-    .card-icon { display:grid; place-items:center; width:46px; height:46px; margin-bottom:18px; border:1px solid #b7c6ff32; border-radius:14px; color:#c7d6ff; background:linear-gradient(145deg,#5263a040,#222a4915); box-shadow:inset 0 1px #dfe8ff23; }
-    .card-icon .icon { width:23px; height:23px; }
-    .card h3 { font-size:20px; line-height:1.3; letter-spacing:-.02em; }
-    .card p { margin-top:9px; color:var(--muted); font-size:14px; }
-    .language { display:inline-flex; padding:4px 9px; margin-bottom:9px; border-radius:8px; background:#9bb3ff15; border:1px solid #a6baff2c; color:#d0ddff; font:600 11px/1.3 var(--mono); }
+    .music-panel { display:grid; grid-template-columns:76px minmax(0,1fr); gap:20px; align-items:center; margin-top:24px; padding:24px; border-radius:24px; background:radial-gradient(ellipse at 0% 0%,#546ab63b,transparent 56%),linear-gradient(145deg,#191e34,#10121d); }
+    .music-art { display:grid; place-items:center; aspect-ratio:1; border:1px solid #a6baff50; border-radius:22px; background:linear-gradient(145deg,#40569c83,#171c32); box-shadow:inset 0 1px #dfe8ff30,0 8px 25px #0005; color:#d5e1ff; font-size:40px; line-height:1; }
+    .music-panel h3 { font-size:19px; font-weight:700; letter-spacing:-.025em; }
+    .music-panel p { color:var(--muted); font-size:13px; margin-top:4px; }
+    .music-panel audio { grid-column:1/-1; display:block; width:100%; max-width:480px; height:44px; }
+    .music-panel audio[hidden],.music-toggle[hidden] { display:none; }
+    .music-toggle { position:fixed; z-index:9; right:max(18px,env(safe-area-inset-right)); bottom:calc(18px + env(safe-area-inset-bottom)); border-radius:999px; padding:11px 16px; color:var(--text); font:600 13px var(--sans); cursor:pointer; display:flex; gap:10px; align-items:center; }
+    .music-toggle:focus-visible { outline:2px solid var(--blue); outline-offset:4px; }
+    .music-bars { height:17px; display:flex; gap:3px; align-items:center; color:var(--blue); }
+    .music-bars span { width:3px; height:12px; border-radius:3px; background:currentColor; transform:scaleY(.38); }
+    .music-toggle.is-playing .music-bars span { animation:music-wave .7s ease-in-out infinite alternate; }
+    .music-toggle.is-playing .music-bars span:nth-child(2) { animation-delay:-.3s; }
+    .music-toggle.is-playing .music-bars span:nth-child(3) { animation-delay:-.5s; }
+    @keyframes music-wave { from { transform:scaleY(.38); } to { transform:scaleY(1.35); } }
     .contact { display:flex; justify-content:space-between; align-items:center; gap:22px; padding:34px 36px; margin-top:76px; margin-bottom:36px; border-radius:27px; background:radial-gradient(ellipse at 90% 25%,#33458050,transparent 57%),linear-gradient(135deg,#1c2342,#11131e 53%); }
     .contact h2 { font-size:clamp(24px,3vw,34px); letter-spacing:-.04em; line-height:1.2; }
     .contact p { margin-top:7px; color:var(--muted); overflow-wrap:anywhere; }
@@ -158,7 +164,6 @@
       .hero-copy { padding-left:18px; }
       .chip-c,.chip-data { left:1%; }
       .chip-ios { right:1%; }
-      .card { padding:20px; }
     }
     @media(max-width:720px) {
       html { scroll-padding-top:94px; }
@@ -190,12 +195,9 @@
       .demo { padding-top:17px; }
       .demo-grid { grid-template-columns:1fr; gap:12px; margin-top:16px; }
       .update-grid { grid-template-columns:1fr; gap:12px; margin-top:17px; }
-      .cards { grid-template-columns:1fr; gap:10px; margin-top:20px; }
-      .card { min-height:0; }
-      .card-icon { float:left; margin:0 14px 0 0; width:41px; height:41px; }
-      .card h3,.card p,.card .language { margin-left:55px; }
-      .card p { margin-top:5px; }
-      .card .language { display:table; }
+      .music-panel { grid-template-columns:50px minmax(0,1fr); padding:18px; gap:14px; margin-top:17px; }
+      .music-art { border-radius:15px; font-size:28px; }
+      .music-panel audio { grid-column:1/-1; margin-top:0; }
       .contact { flex-direction:column; align-items:flex-start; padding:24px; margin-top:55px; }
     }
     @media(max-width:350px) {
@@ -246,7 +248,7 @@
         <a href="#tong-quan" aria-current="location">Tổng quan</a>
         <a href="#demo">Demo</a>
         <a href="#update">UPDATE</a>
-        <a href="#chuyen-mon">Chuyên môn</a>
+        <a href="#nhac">Nhạc</a>
         <a href="#lien-he">Liên hệ</a>
       </div>
       <a class="nav-contact button button-dark button-small" href="https://t.me/VNBYPASS_Official" target="_blank" rel="noopener noreferrer">
@@ -268,6 +270,7 @@
             <a class="button button-light" href="https://t.me/VNBYPASS_Official" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#telegram"/></svg> Kênh chính thức <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
             <a class="button button-dark" href="#demo">Xem demo <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
             <a class="button button-dark" href="#update">UPDATE <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+            <a class="button button-dark" href="#nhac">Nhạc <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
           </div>
         </div>
         <div class="visual">
@@ -335,28 +338,13 @@
         </article>
       </div>
     </section>
-    <section class="section wrap" id="chuyen-mon" aria-labelledby="expertise-title">
-      <h2 id="expertise-title">Chuyên môn</h2>
-      <div class="cards">
-        <article class="card glass reveal" id="lap-trinh-c">
-          <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#code"/></svg></span>
-          <span class="language">C</span>
-          <h3>Lập trình C</h3>
-          <p>Mình dùng C cho phần xử lý cốt lõi của công cụ, chú trọng tốc độ phản hồi và độ ổn định khi chơi.</p>
-        </article>
-        <article class="card glass reveal" id="du-lieu">
-          <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#data"/></svg></span>
-          <span class="language">Python</span>
-          <h3>Phân tích dữ liệu</h3>
-          <p>Python phù hợp để phân tích dữ liệu thử nghiệm và tìm ra những thao tác cần ưu tiên cải thiện.</p>
-        </article>
-        <article class="card glass reveal" id="ios">
-          <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#phone"/></svg></span>
-          <span class="language">Swift · Objective-C</span>
-          <h3>Công cụ iOS</h3>
-          <p>Swift phù hợp cho phần giao diện và thiết lập trên iOS. Objective-C có thể dùng khi cần tích hợp mã iOS hiện có.</p>
-        </article>
-      </div>
+    <section class="section wrap" id="nhac" aria-labelledby="music-title">
+      <h2 id="music-title">Nhạc</h2>
+      <article class="music-panel glass reveal">
+        <div class="music-art" aria-hidden="true">♫</div>
+        <div><h3>VNBAPEX Radio</h3><p id="music-status" role="status">Chưa có nhạc</p></div>
+        <audio id="background-music" controls loop preload="none" aria-label="Nhạc nền" hidden></audio>
+      </article>
     </section>
     <section class="contact glass wrap reveal" id="lien-he" aria-labelledby="contact-title">
       <div><h2 id="contact-title">Kênh Telegram chính thức</h2><p>@VNBYPASS_Official</p></div>
@@ -366,8 +354,73 @@
   <footer>
     <div class="footer-inner wrap"><span>© VNBAPEX</span><a href="#tong-quan">Về đầu trang <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a></div>
   </footer>
+  <button class="music-toggle glass" id="music-toggle" type="button" hidden>
+    <span class="music-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span id="music-toggle-label">Bật nhạc</span>
+  </button>
   <script>
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const music = document.getElementById('background-music');
+    const musicStatus = document.getElementById('music-status');
+    const musicToggle = document.getElementById('music-toggle');
+    const musicToggleLabel = document.getElementById('music-toggle-label');
+    let musicAvailable = false;
+    let awaitingMusicGesture = false;
+
+    function setMusicState(message, playing) {
+      musicStatus.textContent = message;
+      musicToggleLabel.textContent = playing ? 'Tạm dừng nhạc' : 'Bật nhạc';
+      musicToggle.classList.toggle('is-playing', playing);
+    }
+
+    function playMusic() {
+      music.play().catch(() => {
+        if (musicAvailable && music.paused) setMusicState('Chạm để bật nhạc', false);
+      });
+    }
+
+    music.addEventListener('playing', () => {
+      awaitingMusicGesture = false;
+      setMusicState('Đang phát · Lặp lại', true);
+    });
+    music.addEventListener('pause', () => {
+      if (musicAvailable) setMusicState(awaitingMusicGesture ? 'Chạm để bật nhạc' : 'Đã tạm dừng', false);
+    });
+    music.addEventListener('error', () => {
+      musicAvailable = false;
+      awaitingMusicGesture = false;
+      music.hidden = musicToggle.hidden = true;
+      setMusicState('Chưa có nhạc khả dụng', false);
+    });
+    musicToggle.addEventListener('click', () => {
+      if (music.paused) playMusic();
+      else {
+        awaitingMusicGesture = false;
+        music.pause();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (event.isTrusted && awaitingMusicGesture && !musicToggle.contains(event.target) && !music.contains(event.target)) playMusic();
+    }, { capture: true });
+
+    async function loadMusic() {
+      if (location.protocol === 'file:') return;
+      try {
+        const url = new URL('music.mp3', location.href);
+        const response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+        if (!response.ok || !/^(audio\/|application\/octet-stream)/i.test(response.headers.get('content-type') || '')) return;
+        url.searchParams.set('v', response.headers.get('etag') || String(Date.now()));
+        musicAvailable = true;
+        awaitingMusicGesture = true;
+        music.volume = 0.25;
+        music.src = url.href;
+        music.hidden = musicToggle.hidden = false;
+        playMusic();
+      } catch {
+        setMusicState('Chưa có nhạc khả dụng', false);
+      }
+    }
+    loadMusic();
     const updateCards = [...document.querySelectorAll('[data-listing]')];
     const officialListing = /^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/id[0-9]+$/;
     const linkLike = /\b(?:https?|ftp|itms-services|file|data|javascript|magnet):|\bwww\.|(?:[a-z0-9-]+\.)+[a-z]{2,}(?=[/:?#\s.,;!?)\]]|$)/i;
